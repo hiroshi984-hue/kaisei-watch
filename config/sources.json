@@ -1,0 +1,32 @@
+{
+  "_comment": "収集先。url は厚労省の審議会の開催状況ページ(表形式)。増やす・直す場合はここだけ編集します。",
+  "sources": [
+    {
+      "key": "kaigo",
+      "name": "介護給付費分科会",
+      "area": "介護",
+      "url": "https://www.mhlw.go.jp/stf/shingi/shingi-hosho_126698.html"
+    },
+    {
+      "key": "shogai",
+      "name": "障害福祉報酬改定検討チーム",
+      "area": "障害福祉",
+      "url": "https://www.mhlw.go.jp/stf/shingi/other-syougai_446935_00001.html"
+    }
+  ],
+  "services": {
+    "houmon": "訪問介護",
+    "tsusho": "通所介護",
+    "teikijunkai": "定期巡回・随時対応型訪問介護看護",
+    "kyotaku": "居宅介護支援",
+    "fukushiyogu": "福祉用具",
+    "tokutei": "特定施設入居者生活介護",
+    "gh": "認知症対応型共同生活介護(グループホーム)",
+    "short": "短期入所生活介護(ショートステイ)",
+    "saaju": "サービス付き高齢者向け住宅",
+    "s_kyotaku": "障害福祉の居宅介護",
+    "s_judo": "障害福祉の重度訪問介護"
+  },
+  "recent_days": 60,
+  "max_new_per_source": 5
+}
