@@ -23,6 +23,7 @@ UA = "Mozilla/5.0 (compatible; kaisei-watch/1.0; internal use)"
 MODEL = os.environ.get("GEMINI_MODEL") or "gemini-flash-latest"
 API_KEY = os.environ.get("GEMINI_API_KEY", "")
 LOG = []
+DEADLINE = time.time() + 12 * 60  # 全体の時間の上限(秒)
 
 
 def log(msg):
@@ -132,7 +133,9 @@ def pdf_text(data, max_chars):
         reader = PdfReader(io.BytesIO(data))
         buf = []
         n = 0
-        for page in reader.pages:
+        for i, page in enumerate(reader.pages):
+            if i >= 30 or time.time() > DEADLINE:
+                break
             t = page.extract_text() or ""
             buf.append(t)
             n += len(t)
@@ -159,7 +162,7 @@ def gather_docs(shiryo_url, budget=24000):
             pdfs.append(u)
     text = ""
     for u in pdfs[:3]:
-        if len(text) >= budget:
+        if len(text) >= budget or time.time() > DEADLINE:
             break
         try:
             time.sleep(1)
@@ -215,7 +218,7 @@ def call_gemini(prompt):
     for attempt in range(4):
         try:
             req = urllib.request.Request(url, data=body, headers=headers)
-            with urllib.request.urlopen(req, timeout=120) as r:
+            with urllib.request.urlopen(req, timeout=90) as r:
                 res = json.loads(r.read().decode("utf-8"))
             text = res["candidates"][0]["content"]["parts"][0]["text"]
             fence = chr(96) * 3
@@ -276,7 +279,10 @@ def main():
                 continue
             new = [m for m in meetings if f"{src['key']}:{m['kai']}" not in seen and m["date"] >= since]
             new.sort(key=lambda m: m["date"], reverse=True)
-            for mt in new[: cfg.get("max_new_per_source", 5)]:
+            for mt in new[: cfg.get("max_new_per_source", 3)]:
+                if time.time() > DEADLINE:
+                    log("   時間の上限に達したため、残りは次回に回します")
+                    break
                 key = f"{src['key']}:{mt['kai']}"
                 log(f"  新規: {mt['kai']} {mt['date']} {mt['agenda'][:40]}")
                 try:
