@@ -185,6 +185,8 @@ def build_prompt(src, mt, docs, services):
 - 「案」「方向」「検討中」「決定」を区別する。確定していないものを断定しない。
 - 原文の文章をそのまま写さず、自分の言葉で短く言い換える。
 - 事業所名や個人情報は扱わない。
+- 会議の開催日が{date.today().isoformat()}より後なら、まだ開催されていない。「開催予定」とし、議論の内容を断定しない。
+- 対象サービスが議題や資料に直接出てこない場合は relevant を false にする。就労系・障害児支援・施設入所だけの回は false。
 
 # 対象サービス(idを使う)
 {svc}
@@ -224,7 +226,10 @@ def call_gemini(prompt):
             fence = chr(96) * 3
             if text.startswith(fence):
                 text = text.strip(chr(96)).removeprefix("json").strip()
-            return json.loads(text)
+            data = json.loads(text)
+            if isinstance(data, list):
+                data = data[0] if data and isinstance(data[0], dict) else {}
+            return data
         except urllib.error.HTTPError as e:
             if e.code in (429, 500, 503) and attempt < 3:
                 wait = 20 * (attempt + 1)
