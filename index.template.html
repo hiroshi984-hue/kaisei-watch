@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>制度改正ウォッチ</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&family=Zen+Kaku+Gothic+New:wght@700;900&display=swap" rel="stylesheet">
+<style>
+/* Layout idea: phone-first feed. Sticky service filter, "next milestones" strip, then importance-sorted cards. */
+:root {
+  --paper: #eefaf7;
+  --card: #ffffff;
+  --ink: #23333d;
+  --muted: #5f717b;
+  --line: #d3ebe6;
+  --accent: #0a8277;
+  --accent-soft: #d9f3ee;
+  --hi: #d03a5a;
+  --hi-soft: #ffe6ec;
+  --mid: #b86a00;
+  --mid-soft: #fff0cf;
+  --low: #55707d;
+  --low-soft: #e6f0f3;
+  --font-body: "Noto Sans JP", "Hiragino Sans", "Yu Gothic", sans-serif;
+  --font-head: "Zen Kaku Gothic New", "Noto Sans JP", sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --paper: #11191e; --card: #1a252c; --ink: #e8eef1; --muted: #9db0ba; --line: #2b3a43;
+    --accent: #5fc9c0; --accent-soft: #16393a;
+    --hi: #ff8a80; --hi-soft: #3b1f1d; --mid: #f1b95b; --mid-soft: #3a2c12; --low: #aebcc4; --low-soft: #26333a;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --paper: #11191e; --card: #1a252c; --ink: #e8eef1; --muted: #9db0ba; --line: #2b3a43;
+  --accent: #5fc9c0; --accent-soft: #16393a;
+  --hi: #ff8a80; --hi-soft: #3b1f1d; --mid: #f1b95b; --mid-soft: #3a2c12; --low: #aebcc4; --low-soft: #26333a;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0; background: var(--paper); color: var(--ink);
+  font-family: var(--font-body); font-size: 15px; line-height: 1.65;
+  padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom);
+}
+.wrap { max-width: 520px; margin: 0 auto; padding: 0 16px 48px; }
+header { padding: 20px 0 12px; }
+.brand { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+h1 { font-family: var(--font-head); font-weight: 900; font-size: 24px; margin: 0; letter-spacing: .02em; }
+.asof { font-size: 12px; color: var(--muted); }
+.proto { margin: 8px 0 0; font-size: 12px; color: var(--muted); }
+
+.milestones { background: linear-gradient(135deg, #0a8277, #2fb5a4); color: #fff; border-radius: 14px; padding: 14px 16px; margin: 8px 0 16px; }
+:root[data-theme="dark"] .milestones { background: var(--accent-soft); color: var(--ink); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .milestones { background: var(--accent-soft); color: var(--ink); } }
+.milestones h2 { font-size: 12px; margin: 0 0 8px; font-weight: 700; letter-spacing: .08em; opacity: .8; }
+.ms { display: grid; grid-template-columns: 76px 1fr; gap: 4px 10px; margin: 0; font-size: 13px; line-height: 1.5; }
+.ms dt { font-weight: 700; font-variant-numeric: tabular-nums; }
+.ms dd { margin: 0 0 6px; }
+.ms small { opacity: .75; }
+
+.filters { position: sticky; top: 0; z-index: 5; background: var(--paper); padding: 10px 0 8px; border-bottom: 1px solid var(--line); margin: 0 -16px 14px; padding-left: 16px; padding-right: 16px; }
+.fgroup { display: flex; gap: 6px; flex-wrap: nowrap; overflow-x: auto; padding-bottom: 6px; scrollbar-width: none; }
+.fgroup::-webkit-scrollbar { display: none; }
+.flabel { font-size: 11px; font-weight: 700; color: var(--muted); margin: 4px 0 4px; letter-spacing: .06em; }
+.chip {
+  flex: 0 0 auto; border: 1px solid var(--line); background: var(--card); color: var(--ink);
+  border-radius: 999px; padding: 6px 12px; font: inherit; font-size: 13px; cursor: pointer; min-height: 34px;
+}
+.chip[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 700; }
+:root[data-theme="dark"] .chip[aria-pressed="true"] { color: #08201f; }
+.chip:focus-visible, a:focus-visible, .more:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.row2 { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: 6px; font-size: 12px; color: var(--muted); }
+.link { background: none; border: 0; color: var(--accent); font: inherit; font-size: 12px; text-decoration: underline; cursor: pointer; padding: 4px 0; }
+
+.feed { display: flex; flex-direction: column; gap: 12px; }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 14px 14px 12px; border-left-width: 5px; }
+.card[data-imp="high"] { border-left-color: var(--hi); }
+.card[data-imp="mid"] { border-left-color: var(--mid); }
+.card[data-imp="low"] { border-left-color: var(--low); }
+.meta { display: flex; flex-wrap: wrap; gap: 6px 8px; align-items: center; font-size: 12px; color: var(--muted); margin-bottom: 6px; }
+.badge { font-weight: 700; font-size: 11px; padding: 1px 8px; border-radius: 999px; }
+.b-high { background: var(--hi-soft); color: var(--hi); }
+.b-mid { background: var(--mid-soft); color: var(--mid); }
+.b-low { background: var(--low-soft); color: var(--low); }
+.b-stage { border: 1px solid var(--line); color: var(--muted); font-weight: 500; }
+.b-auto { background: var(--mid-soft); color: var(--mid); }
+.card h3 { font-family: var(--font-head); font-weight: 900; font-size: 17px; line-height: 1.4; margin: 0 0 8px; text-wrap: balance; }
+.card ul { margin: 0 0 10px; padding-left: 1.2em; }
+.card li { margin: 2px 0; }
+.tags { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 10px; }
+.tag { font-size: 11px; background: var(--accent-soft); color: var(--accent); padding: 1px 8px; border-radius: 4px; }
+.check { background: var(--paper); border-radius: 8px; padding: 8px 10px; font-size: 13px; margin-bottom: 10px; }
+.check b { color: var(--accent); }
+.src { font-size: 12px; display: flex; flex-wrap: wrap; gap: 4px 12px; }
+.src a { color: var(--accent); }
+.src .k { color: var(--muted); }
+.empty { text-align: center; color: var(--muted); padding: 32px 8px; }
+footer { margin-top: 24px; font-size: 12px; color: var(--muted); border-top: 1px solid var(--line); padding-top: 14px; }
+footer p { margin: 0 0 8px; }
+@media (prefers-reduced-motion: no-preference) { .chip { transition: background .15s, color .15s; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="brand">
+      <h1>制度改正ウォッチ</h1>
+      <span class="asof">最終更新 __UPDATED__</span>
+    </div>
+    <p class="proto">管理者向けのページです。厚労省などの公開情報から、担当サービスに関わるものだけを表示します。非公式の要約です。</p>
+  </header>
+
+  <section class="milestones" aria-labelledby="ms-h">
+    <h2 id="ms-h">次の節目(2026年12月3日時点・手動更新)</h2>
+    <dl class="ms">
+      <dt>12月</dt><dd>介護報酬 令和9年度改定の基本的な考え方をとりまとめ予定<br><small>12月は審議の最終盤。新しい案が出る時期です。</small></dd>
+      <dt>R9.1月頃</dt><dd>介護報酬の諮問・答申(予定)<br><small>予定であり、確定した日付ではありません。</small></dd>
+      <dt>R9.4月</dt><dd>障害福祉サービス等報酬の改定施行(予定)</dd>
+    </dl>
+  </section>
+
+  <div class="filters">
+    <div class="flabel">担当サービス(複数選択できます)</div>
+    <div class="fgroup" id="fg-kaigo" role="group" aria-label="介護保険サービス"></div>
+    <div class="fgroup" id="fg-shogai" role="group" aria-label="障害福祉サービス"></div>
+    <div class="row2">
+      <span id="count" aria-live="polite"></span>
+      <span>
+        <button class="link" id="btn-high" aria-pressed="false">重要だけ見る</button>
+        ・
+        <button class="link" id="btn-clear">選択を解除</button>
+      </span>
+    </div>
+  </div>
+
+  <main class="feed" id="feed"></main>
+
+  <footer>
+    <p><b>ご利用上の注意</b></p>
+    <p>要約は自動で作成した内容で、誤りを含むことがあります。算定要件や基準は必ず各項目の原文(厚労省の資料など)で確認してください。</p>
+    <p>ここに載せている内容の多くは、改定に向けた「案」「方向」の段階で、変更される可能性があります。「解説記事」は民間の整理で、一次資料ではありません。</p>
+  </footer>
+</div>
+
+<script>
+var SERVICES = [
+  {id:'houmon', label:'訪問介護', grp:'kaigo'},
+  {id:'tsusho', label:'通所介護', grp:'kaigo'},
+  {id:'teikijunkai', label:'定期巡回', grp:'kaigo'},
+  {id:'kyotaku', label:'居宅介護支援', grp:'kaigo'},
+  {id:'fukushiyogu', label:'福祉用具', grp:'kaigo'},
+  {id:'tokutei', label:'特定施設', grp:'kaigo'},
+  {id:'gh', label:'グループホーム', grp:'kaigo'},
+  {id:'short', label:'ショートステイ', grp:'kaigo'},
+  {id:'saaju', label:'サ高住', grp:'kaigo'},
+  {id:'s_kyotaku', label:'居宅介護', grp:'shogai'},
+  {id:'s_judo', label:'重度訪問介護', grp:'shogai'}
+];
+var ALL_KAIGO = ['houmon','tsusho','teikijunkai','kyotaku','fukushiyogu','tokutei','gh','short','saaju'];
+var ALL_SHOGAI = ['s_kyotaku','s_judo'];
+
+var ITEMS = __ITEMS_JSON__;
+
+var IMP_ORDER = {high:0, mid:1, low:2};
+var IMP_LABEL = {high:'重要', mid:'注目', low:'参考'};
+var state = {sel:[], onlyHigh:false};
+try { var saved = JSON.parse(localStorage.getItem('kw_sel') || '[]'); if (Array.isArray(saved)) state.sel = saved; } catch(e) {}
+
+function save(){ try { localStorage.setItem('kw_sel', JSON.stringify(state.sel)); } catch(e) {} }
+function esc(s){ return String(s).replace(/[&<>"]/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
+function label(id){ for (var i=0;i<SERVICES.length;i++) if (SERVICES[i].id===id) return SERVICES[i].label; return id; }
+
+function buildChips(){
+  SERVICES.forEach(function(s){
+    var b = document.createElement('button');
+    b.className = 'chip'; b.type = 'button'; b.textContent = s.label; b.dataset.id = s.id;
+    b.setAttribute('aria-pressed', state.sel.indexOf(s.id) >= 0 ? 'true' : 'false');
+    b.addEventListener('click', function(){
+      var i = state.sel.indexOf(s.id);
+      if (i >= 0) state.sel.splice(i,1); else state.sel.push(s.id);
+      b.setAttribute('aria-pressed', i >= 0 ? 'false' : 'true');
+      save(); render();
+    });
+    document.getElementById(s.grp === 'kaigo' ? 'fg-kaigo' : 'fg-shogai').appendChild(b);
+  });
+}
+
+function render(){
+  var list = ITEMS.filter(function(it){
+    if (state.onlyHigh && it.imp !== 'high') return false;
+    if (!state.sel.length) return true;
+    return it.svc.some(function(s){ return state.sel.indexOf(s) >= 0; });
+  }).sort(function(a,b){
+    return IMP_ORDER[a.imp] - IMP_ORDER[b.imp] || (a.date < b.date ? 1 : -1);
+  });
+  var feed = document.getElementById('feed');
+  feed.innerHTML = '';
+  if (!list.length) {
+    feed.innerHTML = '<div class="empty">この条件に合う情報はありません。<br>サービスの選択を減らしてみてください。</div>';
+  }
+  list.forEach(function(it){
+    var el = document.createElement('article');
+    el.className = 'card'; el.dataset.imp = it.imp;
+    var showSvc = it.svc.length >= 9 ? ['介護保険の全サービス'] : it.svc.map(label);
+    el.innerHTML =
+      '<div class="meta"><span class="badge b-' + it.imp + '">' + IMP_LABEL[it.imp] + '</span>' +
+      '<span class="badge b-stage">' + esc(it.stage) + '</span>' +
+      (it.auto ? '<span class="badge b-auto">自動作成・未確認</span>' : '') +
+      '<span>' + esc(it.area) + ' ・ ' + esc(it.dateLabel) + '</span></div>' +
+      '<h3>' + esc(it.title) + '</h3>' +
+      '<ul>' + it.points.map(function(p){ return '<li>' + esc(p) + '</li>'; }).join('') + '</ul>' +
+      '<div class="tags">' + showSvc.map(function(t){ return '<span class="tag">' + esc(t) + '</span>'; }).join('') + '</div>' +
+      '<div class="check"><b>確認ポイント' + (it.auto ? '(自動案)' : '') + '</b> ' + esc(it.check) + '</div>' +
+      '<div class="src"><span class="k">出典</span>' +
+      it.src.map(function(s){ return '<a href="' + esc(s.u) + '" target="_blank" rel="noopener">' + esc(s.n) + '(' + esc(s.t) + ')</a>'; }).join('') + '</div>';
+    feed.appendChild(el);
+  });
+  var high = list.filter(function(i){ return i.imp === 'high'; }).length;
+  document.getElementById('count').textContent = list.length + '件(重要 ' + high + '件)';
+  document.getElementById('btn-high').setAttribute('aria-pressed', state.onlyHigh ? 'true' : 'false');
+  document.getElementById('btn-high').textContent = state.onlyHigh ? 'すべて見る' : '重要だけ見る';
+}
+
+document.getElementById('btn-high').addEventListener('click', function(){ state.onlyHigh = !state.onlyHigh; render(); });
+document.getElementById('btn-clear').addEventListener('click', function(){
+  state.sel = []; save();
+  Array.prototype.forEach.call(document.querySelectorAll('.chip'), function(c){ c.setAttribute('aria-pressed','false'); });
+  render();
+});
+buildChips();
+render();
+</script>
+</body>
+</html>
