@@ -1,0 +1,86 @@
+name: 制度改正ウォッチを更新
+
+on:
+  schedule:
+    # 毎週 月曜・木曜の朝7時(日本時間)
+    - cron: "0 22 * * 0,3"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: kaisei-watch
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: 資料のPDF読み取り用の部品を入れる
+        run: pip install pypdf
+
+      - name: 新しい審議会の回を集めて要約する
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GEMINI_MODEL: ${{ vars.GEMINI_MODEL }}
+        run: python scripts/update.py
+
+      - name: データの変更を保存する
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data
+          if git diff --cached --quiet; then
+            echo "変更なし"
+          else
+            git commit -m "データ更新"
+            git push
+          fi
+
+      - name: 画面を作る
+        run: python scripts/build.py
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: パスワードを掛ける
+        env:
+          PAGE_PASSWORD: ${{ secrets.PAGE_PASSWORD }}
+        run: |
+          if [ -z "$PAGE_PASSWORD" ]; then
+            echo "PAGE_PASSWORD が未設定です。公開せずに終了します。"
+            exit 1
+          fi
+          npx -y staticrypt@3 dist/index.html -p "$PAGE_PASSWORD" --short -d dist/site \
+            --remember 30 \
+            --template-title "制度改正ウォッチ" \
+            --template-instructions "管理者向けのページです。共有されたパスワードを入力してください。" \
+            --template-button "開く" \
+            --template-placeholder "パスワード" \
+            --template-remember "このスマホで30日間は入力を省く"
+
+      - uses: actions/configure-pages@v5
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist/site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
